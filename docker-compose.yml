@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: knowshare
+      POSTGRES_PASSWORD: knowshare-dev-password
+      POSTGRES_DB: knowshare
+    ports:
+      - "5432:5432"
+    volumes:
+      - knowshare-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U knowshare"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://knowshare:knowshare-dev-password@db:5432/knowshare
+      JWT_SECRET: dev-only-secret-change-me
+      # OPENAI_API_KEY: set this to use the real model; without it the AI
+      # assist feature uses the local fallback provider.
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+  # Optional: uncomment to run Redis alongside the app. The application
+  # does not require it to run; it is here for future caching work.
+  # redis:
+  #   image: redis:7-alpine
+  #   ports:
+  #     - "6379:6379"
+
+volumes:
+  knowshare-db:
